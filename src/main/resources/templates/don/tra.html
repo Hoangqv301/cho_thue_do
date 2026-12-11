@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::section})}">
+<head><title>Trả đồ</title></head>
+<body>
+<section th:with="t=${v.tong()}">
+  <h1>Trả đồ & đối soát – đơn <a th:href="@{/don/{m}(m=${v.ma()})}" th:text="${v.ma()}"></a></h1>
+
+  <form class="card row" method="get" th:action="@{/don/{m}/tra(m=${v.ma()})}">
+    <div><label>Ngày trả thực tế</label><input type="date" name="ngay" th:value="${@fmt.iso(ngayTra)}"></div>
+    <div class="auto"><button class="light">Tính lại phí trễ</button></div>
+    <div><span th:text="${'Hẹn trả ' + @fmt.ngay(v.don().get('Ngay hen tra'))}"></span> ·
+      <b th:text="${soNgayTre > 0 ? 'Trễ ' + soNgayTre + ' ngày' : 'Đúng hạn'}" th:style="${soNgayTre > 0 ? 'color:var(--bad)' : 'color:var(--ok)'}"></b></div>
+  </form>
+
+  <div class="flash bad" th:if="${coiNhuMat}" th:text="${'Trễ quá ' + v.quyTac().quaNgayCoiNhuMat + ' ngày: theo quy tắc nên xử lý như mất đồ (chọn tình trạng Mất nếu khách không trả).'}"></div>
+
+  <form id="form-tra" method="post" th:action="@{/don/{m}/tra(m=${v.ma()})}"
+        th:attr="data-coc=${t.cocDangGiu() > 0 ? t.cocDangGiu() : 0},data-thuethieu=${thueConThieu}" data-confirm="Xác nhận trả đồ và đối soát?">
+    <input type="hidden" name="ngayTra" th:value="${@fmt.iso(ngayTra)}">
+    <div class="card table-wrap">
+      <h2>Tình trạng từng món</h2>
+      <table>
+        <thead><tr><th>Đồ</th><th>Tình trạng</th><th>Phí hỏng/mất</th><th class="hide-sm">Ghi chú</th></tr></thead>
+        <tbody>
+        <tr th:each="d : ${v.dong()}">
+          <td><span th:text="${d.moTa()}"></span><div class="small muted" th:text="${d.ct().get('Ma ban san pham') + ' · thay thế ' + @fmt.vnd(d.giaTriThayThe())}"></div></td>
+          <td><select th:name="${'tt_' + d.ct().getMa()}" th:attr="data-ct=${d.ct().getMa()},data-gtt=${d.giaTriThayThe()}">
+            <option th:each="s : ${tinhTrangs}" th:value="${s}" th:text="${@fmt.nhan(s)}" th:selected="${coiNhuMat and s == 'Mat'}"></option></select></td>
+          <td><input class="money" th:name="${'phi_' + d.ct().getMa()}" th:value="${coiNhuMat ? d.giaTriThayThe() : 0}" inputmode="numeric"></td>
+          <td class="hide-sm"><input th:name="${'gc_' + d.ct().getMa()}" placeholder="vd: đứt chỉ gấu"></td>
+        </tr>
+        </tbody>
+      </table>
+      <p class="small muted">Hỏng nhẹ: nhập chi phí sửa thực tế. Hỏng nặng / Mất: gợi ý bằng giá trị thay thế, sửa được.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Phí</h2>
+        <p><label th:text="${'Phí trễ (gợi ý theo quy tắc: ' + @fmt.vnd(phiTreGoiY) + ')'}"></label>
+          <input class="money" name="phiTre" th:value="${phiTreGoiY}" inputmode="numeric"></p>
+        <p><label>Phí vệ sinh (nếu trả bẩn)</label><input class="money" name="phiVeSinh" value="0" th:placeholder="${phiVeSinhGoiY}" inputmode="numeric"></p>
+        <p><label>Ghi chú</label><input name="ghiChu"></p>
+      </div>
+      <div class="card">
+        <h2>Đối soát với cọc</h2>
+        <div class="sum-box">
+          <div><span>Phí trễ</span><span id="s-tre"></span></div>
+          <div><span>Phí hỏng/mất</span><span id="s-hong"></span></div>
+          <div><span>Phí vệ sinh</span><span id="s-vs"></span></div>
+          <div th:if="${thueConThieu > 0}"><span>Tiền thuê còn thiếu</span><span th:text="${@fmt.vnd(thueConThieu)}"></span></div>
+          <div class="hl"><span>Tổng phải thu</span><span id="s-tong"></span></div>
+          <div><span>Cọc đảm bảo đang giữ</span><span th:text="${@fmt.vnd(t.cocDangGiu())}"></span></div>
+          <div><span>Trừ vào cọc</span><span id="s-tru"></span></div>
+          <div class="hl" id="row-hoan" style="color:var(--ok)"><span>Hoàn lại khách</span><span id="s-hoan"></span></div>
+          <div class="hl" id="row-thieu" style="color:var(--bad)"><span>Khách phải trả thêm</span><span id="s-thieu"></span></div>
+        </div>
+        <p style="margin-top:.8rem"><label class="check"><input type="checkbox" name="hoanCoc" checked> Hoàn phần cọc dư ngay</label></p>
+        <div class="row">
+          <div><label>Thu thêm bây giờ (thiếu thì ghi công nợ)</label><input class="money" name="thuThem" inputmode="numeric"></div>
+          <div><label>Hình thức</label><select name="hinhThuc"><option th:each="h : ${hinhThucs}" th:value="${h}" th:text="${@fmt.nhan(h)}"></option></select></div>
+        </div>
+      </div>
+    </div>
+    <button type="submit">Xác nhận trả đồ</button>
+    <a class="btn light" th:href="@{/don/{m}(m=${v.ma()})}">Quay lại</a>
+  </form>
+</section>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::section})}">
+<head><title>Đơn thuê</title></head>
+<body>
+<section>
+  <div class="spread"><h1>Đơn thuê</h1><a class="btn" th:href="@{/don/moi}">+ Tạo đơn</a></div>
+  <form class="card row" method="get" th:action="@{/don}">
+    <div><label>Tìm (mã đơn, khách, SĐT, đồ)</label><input name="q" th:value="${q}"></div>
+    <div><label>Trạng thái</label>
+      <select name="tt">
+        <option value="">Tất cả</option>
+        <option value="qua-han" th:selected="${tt == 'qua-han'}">Quá hạn</option>
+        <option th:each="s : ${trangThais}" th:value="${s}" th:text="${@fmt.nhan(s)}" th:selected="${s == tt}"></option>
+      </select></div>
+    <div class="auto"><button>Lọc</button></div>
+  </form>
+  <div class="card table-wrap">
+    <p class="empty" th:if="${ds.isEmpty()}">Chưa có đơn nào.</p>
+    <table th:if="${!ds.isEmpty()}">
+      <thead><tr><th>Mã</th><th>Khách</th><th>Đồ</th><th>Nhận → Trả</th><th>Trạng thái</th><th class="num">Tiền thuê</th><th class="num hide-sm">Cọc giữ</th><th class="num">Còn thu / Nợ</th></tr></thead>
+      <tbody>
+      <tr th:each="v : ${ds}">
+        <td><a th:href="@{/don/{m}(m=${v.ma()})}" th:text="${v.ma()}"></a></td>
+        <td th:text="${v.tenKhach()}"></td>
+        <td class="small" th:text="${v.tomTatDo()}"></td>
+        <td class="small" th:text="${@fmt.ngayNgan(v.don().get('Ngay nhan')) + ' → ' + @fmt.ngayNgan(v.don().get('Ngay hen tra'))}"></td>
+        <td><span class="tag" th:classappend="${@fmt.css(v.trangThai())}" th:text="${@fmt.nhan(v.trangThai())}"></span>
+          <span class="tag bad" th:if="${v.tong().quaHan()}" th:text="${'trễ ' + v.tong().soNgayTre()}"></span></td>
+        <td class="num" th:text="${@fmt.vnd(v.tong().tienThue())}"></td>
+        <td class="num hide-sm" th:text="${@fmt.vnd(v.tong().cocDangGiu())}"></td>
+        <td class="num" th:classappend="${v.tong().congNo() > 0} ? 'bad'" th:text="${v.trangThai() == 'Huy' ? '' : @fmt.vnd(v.tong().conPhaiThu())}"></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</body>
+</html>

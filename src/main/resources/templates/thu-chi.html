@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::section})}">
+<head><title>Thu chi</title></head>
+<body>
+<section>
+  <h1>Thu chi khác</h1>
+  <p class="muted small">Tiền thuê, cọc lấy tự động từ đơn; giá nhập lấy từ kho; chi giặt/sửa lấy từ lịch sử giặt/sửa. Ở đây chỉ ghi các khoản khác (mặt bằng, điện nước, quảng cáo, vận chuyển…).</p>
+  <form class="card" method="post" th:action="@{/thu-chi}">
+    <div class="row">
+      <div><label>Ngày</label><input type="date" name="ngay" th:value="${@fmt.iso(@fmt.homNay())}" required></div>
+      <div><label>Loại</label><select name="loai"><option value="chi">Chi</option><option value="thu">Thu</option></select></div>
+      <div><label>Nhóm</label><input name="nhom" list="nhoms" placeholder="Mat bang, Dien nuoc…"><datalist id="nhoms"><option th:each="n : ${nhoms}" th:value="${n}"></option></datalist></div>
+      <div><label>Số tiền</label><input class="money" name="soTien" required inputmode="numeric"></div>
+      <div><label>Mã bản (nếu có)</label><input name="maBan" placeholder="BSP-000001"></div>
+      <div><label>Ghi chú</label><input name="ghiChu"></div>
+      <div class="auto"><button>Ghi</button></div>
+    </div>
+  </form>
+  <form class="card row" method="get" th:action="@{/thu-chi}">
+    <div><label>Từ</label><input type="date" name="tu" th:value="${@fmt.iso(tu)}"></div>
+    <div><label>Đến</label><input type="date" name="den" th:value="${@fmt.iso(den)}"></div>
+    <div class="auto"><button class="light">Xem</button></div>
+    <div><b>Thu: <span th:text="${@fmt.vnd(tongThu)}"></span> · Chi: <span th:text="${@fmt.vnd(tongChi)}"></span></b></div>
+  </form>
+  <div class="card table-wrap">
+    <p class="empty" th:if="${ds.isEmpty()}">Không có khoản nào trong khoảng này.</p>
+    <table th:if="${!ds.isEmpty()}">
+      <thead><tr><th>Ngày</th><th>Loại</th><th>Nhóm</th><th class="num">Số tiền</th><th>Bản</th><th>Ghi chú</th><th></th></tr></thead>
+      <tbody><tr th:each="r : ${ds}">
+        <td th:text="${@fmt.ngay(r.get('Ngay'))}"></td>
+        <td><span class="tag" th:classappend="${r.get('Loai') == 'thu'} ? 'ok' : 'warn'" th:text="${@fmt.nhan(r.get('Loai'))}"></span></td>
+        <td th:text="${r.get('Nhom')}"></td><td class="num" th:text="${@fmt.vnd(r.num('So tien'))}"></td>
+        <td th:text="${r.get('Ma ban san pham')}"></td><td class="small" th:text="${r.get('Ghi chu')}"></td>
+        <td><form class="inline" method="post" th:action="@{/thu-chi/{m}/xoa(m=${r.getMa()})}" data-confirm="Xóa khoản này?"><button class="sm light">Xóa</button></form></td></tr></tbody>
+    </table>
+  </div>
+</section>
+</body>
+</html>

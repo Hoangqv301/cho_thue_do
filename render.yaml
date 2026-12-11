@@ -1,0 +1,30 @@
+# Render Blueprint: New > Blueprint > chọn repo này. Điền các biến "sync: false" trên giao diện Render.
+services:
+  - type: web
+    name: cho-thue-do
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: REMEMBER_ME_KEY
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: SHEET_ID
+        sync: false
+      - key: IMAGE_SHEET_ID
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: ZALO_BOT_TOKEN
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: APP_TIMEZONE
+        value: Asia/Ho_Chi_Minh

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::section})}">
+<head><title>Cấu hình</title></head>
+<body>
+<section>
+  <h1>Cấu hình</h1>
+  <div class="card">
+    <h2>Quy tắc nghiệp vụ</h2>
+    <p class="small muted">Đây là bộ mặc định khởi đầu, chỉnh dần khi chạy thử. Giá trị lưu ở tab <b>CauHinh</b> của Google Sheet.
+      Mỗi đơn lưu bản chụp quy tắc lúc tạo, nên đổi ở đây không làm đổi đơn cũ. Phí trễ có thể ghi đè riêng cho từng mẫu.</p>
+    <form method="post" th:action="@{/cau-hinh}">
+      <table>
+        <thead><tr><th>Khóa</th><th>Giá trị</th><th class="hide-sm">Đổi lần cuối</th></tr></thead>
+        <tbody>
+        <tr th:each="m : ${muc}">
+          <td><b class="small" th:text="${m.khoa()}"></b><div class="small muted" th:text="${m.moTa()}"></div></td>
+          <td style="min-width:220px">
+            <textarea th:if="${m.khoa() == 'mau_tin_nhac_khach'}" th:name="${m.khoa()}" th:text="${giaTri.get(m.khoa())}"></textarea>
+            <input th:unless="${m.khoa() == 'mau_tin_nhac_khach'}" th:name="${m.khoa()}" th:value="${giaTri.get(m.khoa())}"></td>
+          <td class="hide-sm small" th:text="${dong.containsKey(m.khoa()) ? @fmt.ngay(dong.get(m.khoa()).get('Ngay doi')) : ''}"></td>
+        </tr>
+        </tbody>
+      </table>
+      <button style="margin-top:.8rem">Lưu cấu hình</button>
+    </form>
+  </div>
+
+  <div class="card" id="thong-bao">
+    <h2>Thông báo</h2>
+    <table>
+      <tr><th>Zalo Bot (báo chủ)</th><td><span class="tag" th:classappend="${coZalo} ? 'ok' : 'warn'" th:text="${coZalo ? 'Đã có token' : 'Chưa đặt ZALO_BOT_TOKEN'}"></span>
+        <span class="small muted" th:text="${'chat_id: ' + (giaTri.get('zalo_chat_id_chu') == '' ? '(chưa có)' : giaTri.get('zalo_chat_id_chu'))}"></span></td></tr>
+      <tr><th>Email (Resend)</th><td><span class="tag" th:classappend="${coEmail} ? 'ok' : 'warn'" th:text="${coEmail ? 'Đã cấu hình' : 'Chưa đặt RESEND_API_KEY / EMAIL_FROM'}"></span></td></tr>
+      <tr><th>Bộ hẹn giờ</th><td><span class="tag" th:classappend="${coCron} ? 'ok' : 'warn'" th:text="${coCron ? 'Đã đặt CRON_SECRET' : 'Chưa đặt CRON_SECRET'}"></span>
+        <div class="small muted">Gọi <code>GET /cron/hang-ngay</code> mỗi sáng với header <code>X-Cron-Key</code> (hoặc <code>?key=</code>). Xem README.</div></td></tr>
+    </table>
+    <div class="actions" style="margin-top:.8rem">
+      <form class="inline" method="post" th:action="@{/cau-hinh/zalo/chat}"><button class="light" th:disabled="${!coZalo}">Lấy chat_id (sau khi nhắn bot)</button></form>
+      <form class="inline" method="post" th:action="@{/cau-hinh/thu-thong-bao}"><button class="light">Gửi thử cho chủ</button></form>
+      <form class="inline" method="post" th:action="@{/cau-hinh/chay-hang-ngay}"><button class="light">Chạy tổng hợp hằng ngày ngay</button></form>
+    </div>
+    <div th:if="${chats != null}" style="margin-top:.8rem">
+      <h3>Chọn chat của bạn</h3>
+      <ul class="list"><li th:each="c : ${chats}" class="spread">
+        <span><b th:text="${c.ten()}"></b> <span class="muted small" th:text="${c.chatId() + ' · “' + c.tinNhan() + '”'}"></span></span>
+        <form class="inline" method="post" th:action="@{/cau-hinh/zalo/chon}"><input type="hidden" name="chatId" th:value="${c.chatId()}"><button class="sm">Dùng</button></form>
+      </li></ul>
+    </div>
+  </div>
+
+  <div class="card table-wrap">
+    <h2>Nhật ký thông báo (30 gần nhất)</h2>
+    <p class="empty" th:if="${nhatKy.isEmpty()}">Chưa có.</p>
+    <table th:if="${!nhatKy.isEmpty()}">
+      <thead><tr><th>Lúc</th><th>Loại</th><th>Kênh</th><th>Đối tượng</th><th>Tóm tắt</th><th>Kết quả</th></tr></thead>
+      <tbody><tr th:each="n : ${nhatKy}"><td class="small" th:text="${n.get('Ngay gui')}"></td><td th:text="${n.get('Loai')}"></td>
+        <td th:text="${n.get('Kenh')}"></td><td class="small" th:text="${n.get('Doi tuong')}"></td>
+        <td class="small" th:text="${n.get('Tom tat')}"></td>
+        <td><span class="tag" th:classappend="${n.get('Ket qua').startsWith('OK')} ? 'ok' : 'bad'" th:text="${n.get('Ket qua')}"></span></td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Dữ liệu</h2>
+    <p>Nguồn: <b th:text="${nguonDuLieu}"></b></p>
+    <p class="small muted">App cache dữ liệu vài chục giây. Nếu vừa sửa trực tiếp trong Google Sheet, bấm nút dưới để đọc lại ngay.
+      Không đổi tên dòng tiêu đề (dòng 1) của các tab.</p>
+    <form method="post" th:action="@{/cau-hinh/tai-lai}"><button class="light">Đọc lại dữ liệu từ Sheet</button></form>
+  </div>
+</section>
+</body>
+</html>

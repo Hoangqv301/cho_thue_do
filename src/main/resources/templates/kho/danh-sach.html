@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::section})}">
+<head><title>Kho đồ</title></head>
+<body>
+<section>
+  <div class="spread">
+    <h1>Kho đồ</h1>
+    <div class="actions">
+      <a class="btn light" th:href="@{/kho(xem='mau', q=${q})}">Theo mẫu</a>
+      <a class="btn light" th:href="@{/kho(xem='ban', q=${q})}">Theo bản</a>
+      <a class="btn" th:href="@{/kho/mau/moi}">+ Thêm mẫu</a>
+    </div>
+  </div>
+  <form class="card row" method="get" th:action="@{/kho}">
+    <input type="hidden" name="xem" th:value="${xem}">
+    <div style="flex:2 1 200px"><label>Tìm</label><input name="q" th:value="${q}" placeholder="tên, danh mục, mã bản"></div>
+    <th:block th:if="${xem == 'ban'}">
+      <div><label>Size</label><select name="size"><option value="">Tất cả</option><option th:each="s : ${sizes}" th:value="${s}" th:text="${s}" th:selected="${s == size}"></option></select></div>
+      <div><label>Màu</label><select name="mau"><option value="">Tất cả</option><option th:each="s : ${mauSacs}" th:value="${s}" th:text="${s}" th:selected="${s == mau}"></option></select></div>
+      <div><label>Trạng thái</label><select name="tt"><option value="">Tất cả</option><option value="Dang thue" th:selected="${tt == 'Dang thue'}">Đang thuê</option>
+        <option th:each="s : ${trangThais}" th:value="${s}" th:text="${@fmt.nhan(s)}" th:selected="${s == tt}"></option></select></div>
+    </th:block>
+    <div class="auto"><button>Lọc</button></div>
+  </form>
+
+  <div class="card table-wrap" th:if="${xem == 'mau'}">
+    <p class="empty" th:if="${maus.isEmpty()}">Chưa có mẫu nào. Bấm "+ Thêm mẫu".</p>
+    <table th:if="${!maus.isEmpty()}">
+      <thead><tr><th></th><th>Mẫu</th><th class="num">Giá/ngày</th><th class="num hide-sm">Giá trị thay thế</th><th>Bản theo trạng thái</th></tr></thead>
+      <tbody>
+      <tr th:each="m : ${maus}" th:style="${m.get('Dang dung') == 'Khong'} ? 'opacity:.5'">
+        <td><img th:if="${anhDaiDien.containsKey(m.getMa())}" class="thumb" loading="lazy" alt="" th:src="@{/anh/{a}/nho(a=${anhDaiDien.get(m.getMa())})}">
+          <span th:unless="${anhDaiDien.containsKey(m.getMa())}" class="noimg">👗</span></td>
+        <td><a th:href="@{/kho/mau/{m}(m=${m.getMa()})}" th:text="${m.get('Ten san pham')}"></a>
+          <div class="small muted" th:text="${m.getMa() + ' · ' + m.get('Danh muc')}"></div></td>
+        <td class="num" th:text="${@fmt.vnd(m.num('Gia thue ngay'))}"></td>
+        <td class="num hide-sm" th:text="${@fmt.vnd(m.num('Gia tri thay the'))}"></td>
+        <td><span th:each="e : ${demTheoMau.getOrDefault(m.getMa(), {:})}" class="tag" th:classappend="${@fmt.css(e.key)}"
+                  th:text="${@fmt.nhan(e.key) + ' ' + e.value}" style="margin:0 .2rem .2rem 0"></span></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card table-wrap" th:if="${xem == 'ban'}">
+    <p class="empty" th:if="${bans.isEmpty()}">Không có bản nào.</p>
+    <table th:if="${!bans.isEmpty()}">
+      <thead><tr><th>Mã</th><th>Mẫu</th><th>Size</th><th>Màu</th><th>Trạng thái</th><th class="hide-sm">Cập nhật</th></tr></thead>
+      <tbody>
+      <tr th:each="b : ${bans}">
+        <td><a th:href="@{/kho/ban/{m}(m=${b.ma()})}" th:text="${b.ma()}"></a></td>
+        <td th:text="${b.ten()}"></td>
+        <td th:text="${b.ban().get('Size')}"></td>
+        <td th:text="${b.ban().get('Mau')}"></td>
+        <td><span class="tag" th:classappend="${@fmt.css(b.ban().get('Trang thai'))}" th:text="${@fmt.nhan(b.ban().get('Trang thai'))}"></span></td>
+        <td class="hide-sm small" th:text="${@fmt.ngay(b.ban().get('Ngay cap nhat trang thai'))}"></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</body>
+</html>

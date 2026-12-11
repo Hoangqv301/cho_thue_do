@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <title th:text="${'Phiếu thuê ' + v.ma()}">Phiếu thuê</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <style>body{background:#fff} .wrap{max-width:760px} td,th{padding:.3rem .4rem}</style>
+</head>
+<body>
+<div class="wrap" th:with="t=${v.tong()}">
+  <p class="no-print"><button onclick="window.print()">In / Lưu PDF</button></p>
+  <h1 th:text="${tenCuaHang}"></h1>
+  <h2 th:text="${'PHIẾU THUÊ ĐỒ ' + v.ma()}"></h2>
+  <p>Khách: <b th:text="${v.tenKhach()}"></b> <span th:if="${v.khach() != null}" th:text="${'· ' + v.khach().get('So dien thoai')}"></span><br>
+    Ngày nhận: <b th:text="${@fmt.ngay(v.don().get('Ngay nhan'))}"></b> · Hẹn trả: <b th:text="${@fmt.ngay(v.don().get('Ngay hen tra'))}"></b>
+    (<span th:text="${t.soNgay()}"></span> ngày, tính cả ngày nhận và ngày trả)</p>
+  <table>
+    <thead><tr><th>Đồ</th><th>Mã</th><th class="num">Giá/ngày</th><th class="num">Cọc đảm bảo</th></tr></thead>
+    <tbody><tr th:each="d : ${v.dong()}"><td th:text="${d.moTa()}"></td><td th:text="${d.ct().get('Ma ban san pham')}"></td>
+      <td class="num" th:text="${@fmt.vnd(d.ct().num('Gia thue ngay ap dung'))}"></td><td class="num" th:text="${@fmt.vnd(d.ct().num('Coc dam bao'))}"></td></tr></tbody>
+  </table>
+  <p>Tiền thuê: <b th:text="${@fmt.vnd(t.tienThue())}"></b> · Đã thanh toán: <b th:text="${@fmt.vnd(t.daThuThue())}"></b>
+    · Cọc đảm bảo đang giữ: <b th:text="${@fmt.vnd(t.cocDangGiu())}"></b></p>
+  <h3>Điều khoản</h3>
+  <ol class="small">
+    <li>Trả đồ quá hạn tính phí trễ theo ngày
+      (<span th:text="${v.quyTac().phiTreCheDo == 'NGAY' ? @fmt.vnd(v.quyTac().phiTreGiaTri) + '/ngày' : v.quyTac().phiTreGiaTri + '% giá thuê/ngày'}"></span>),
+      tối đa bằng giá trị thay thế của món đồ.</li>
+    <li>Trễ quá <span th:text="${v.quyTac().quaNgayCoiNhuMat}"></span> ngày được xem như mất đồ.</li>
+    <li>Hỏng nhẹ (sửa được): khách chịu chi phí sửa. Hỏng nặng hoặc mất: bồi thường giá trị thay thế.</li>
+    <li>Các khoản phí được trừ vào cọc đảm bảo; phần dư hoàn lại khi trả đồ, thiếu thì khách trả thêm.</li>
+  </ol>
+  <div class="spread" style="margin-top:3rem"><div class="right" style="flex:1;text-align:center">Khách thuê<br><br><br></div>
+    <div style="flex:1;text-align:center">Cửa hàng<br><br><br></div></div>
+</div>
+</body>
+</html>

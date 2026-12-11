@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::section})}">
+<head><title>Tạo đơn thuê</title></head>
+<body>
+<section>
+  <h1>Tạo đơn thuê</h1>
+  <form id="form-don" method="post" th:action="@{/don/moi}" th:attr="data-songay=${soNgay},data-cocpt=${cocGiuChoPt}">
+    <div class="card">
+      <h2>1. Khách và ngày thuê</h2>
+      <div class="row">
+        <div style="flex:2 1 240px"><label>Khách hàng</label>
+          <select name="khach">
+            <option value="">— chọn khách —</option>
+            <option th:each="k : ${khachs}" th:value="${k.getMa()}" th:selected="${k.getMa() == khach}"
+                    th:text="${k.get('Ho ten') + ' · ' + k.get('So dien thoai') + (k.get('Danh sach den') != '' ? ' ⚠ DS đen' : '')}"></option>
+          </select></div>
+        <div class="auto"><a class="btn light" th:href="@{/khach/moi(quayVe='don')}">+ Khách mới</a></div>
+        <div><label>Ngày nhận</label><input type="date" name="nhan" th:value="${@fmt.iso(nhan)}" required></div>
+        <div><label>Ngày hẹn trả</label><input type="date" name="henTra" th:value="${@fmt.iso(henTra)}" required></div>
+        <div class="auto"><label>&nbsp;</label><b th:text="${soNgay + ' ngày'}"></b></div>
+      </div>
+      <p class="small muted">Tính cả ngày nhận và ngày trả. Đổi ngày thì bấm "Tìm đồ trống" để kiểm tra lại lịch.</p>
+    </div>
+
+    <div class="card">
+      <h2>2. Chọn đồ</h2>
+      <div class="row">
+        <div style="flex:2 1 220px"><label>Mẫu</label>
+          <select name="sp"><option value="">Tất cả mẫu</option>
+            <option th:each="m : ${mauList}" th:value="${m.getMa()}" th:text="${m.get('Ten san pham')}" th:selected="${m.getMa() == sp}"></option>
+          </select></div>
+        <div><label>Size</label><input name="size" th:value="${size}" placeholder="vd: M"></div>
+        <div><label>Màu</label><input name="mau" th:value="${mau}" placeholder="vd: đỏ"></div>
+        <div class="auto"><button type="submit" class="light" formmethod="get" th:formaction="@{/don/moi}">Tìm đồ trống</button></div>
+      </div>
+      <div style="margin-top:.8rem">
+        <label th:each="b : ${daChon}" class="pick">
+          <input type="checkbox" name="ban" th:value="${b.info().ma()}" checked th:attr="data-gia=${b.info().sp().num('Gia thue ngay')}">
+          <span class="noimg">✓</span>
+          <span><b th:text="${b.info().ten()}"></b> · <span th:text="${b.info().ban().get('Size') + ' · ' + b.info().ban().get('Mau')}"></span>
+            <span class="small muted" th:text="${b.info().ma()}"></span>
+            <span class="tag" th:classappend="${b.trong()} ? 'ok' : 'bad'" th:text="${b.trong() ? 'đã chọn' : b.lyDo()}"></span></span>
+          <span class="num" th:text="${@fmt.vnd(b.info().sp().num('Gia thue ngay')) + '/ngày'}"></span>
+        </label>
+        <p class="empty" th:if="${ketQua.isEmpty()}">Không có bản nào khớp. Thêm đồ ở mục Kho đồ.</p>
+        <label th:each="b : ${ketQua}" class="pick" th:classappend="${!b.trong()} ? 'off'">
+          <input type="checkbox" name="ban" th:value="${b.info().ma()}" th:disabled="${!b.trong()}"
+                 th:checked="${chon.contains(b.info().ma())}" th:attr="data-gia=${b.info().sp().num('Gia thue ngay')}">
+          <img th:if="${anhDaiDien.containsKey(b.info().ban().get('Ma san pham'))}" class="thumb" loading="lazy" alt=""
+               th:src="@{/anh/{a}/nho(a=${anhDaiDien.get(b.info().ban().get('Ma san pham'))})}">
+          <span th:unless="${anhDaiDien.containsKey(b.info().ban().get('Ma san pham'))}" class="noimg">👗</span>
+          <span><b th:text="${b.info().ten()}"></b> · <span th:text="${b.info().ban().get('Size') + ' · ' + b.info().ban().get('Mau')}"></span>
+            <span class="small muted" th:text="${b.info().ma()}"></span><br>
+            <span th:if="${b.trong() and !b.canhBao()}" class="tag ok">Trống</span>
+            <span th:if="${b.canhBao()}" class="tag warn" th:text="${b.lyDo()}"></span>
+            <span th:if="${!b.trong()}" class="tag bad" th:text="${b.lyDo()}"></span></span>
+          <span class="num" th:text="${@fmt.vnd(b.info().sp().num('Gia thue ngay')) + '/ngày'}"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Tiền</h2>
+      <div class="row">
+        <div><label>Giảm giá</label><input class="money" name="giamGia" th:value="${giamGia}" inputmode="numeric"></div>
+        <div><label>Phụ thu</label><input class="money" name="phuThu" th:value="${phuThu}" inputmode="numeric"></div>
+        <div><label>Cọc giữ chỗ / trả trước (tính doanh thu hôm nay)</label><input class="money" name="cocGiuCho" th:value="${cocGiuCho}" inputmode="numeric"></div>
+        <div><label>Hình thức</label><select name="hinhThuc"><option value="Tien mat">Tiền mặt</option><option value="Chuyen khoan">Chuyển khoản</option></select></div>
+      </div>
+      <div class="sum-box" style="margin-top:.8rem">
+        <div><span>Số món</span><b id="so-mon">0</b></div>
+        <div><span>Tiền thuê (giá × <span th:text="${soNgay}"></span> ngày + phụ thu − giảm giá)</span><b id="tong-thue">0đ</b></div>
+        <div><span>Gợi ý cọc giữ chỗ (<span th:text="${cocGiuChoPt}"></span>%)</span><span><b id="goi-y-coc">0đ</b> <button type="button" class="sm light" id="dung-goi-y-coc">Dùng</button></span></div>
+      </div>
+      <p style="margin-top:.8rem"><label>Ghi chú</label><textarea name="ghiChu" th:text="${ghiChu}"></textarea></p>
+      <p><label class="check"><input type="checkbox" name="boQuaDanhSachDen"> Vẫn cho thuê nếu khách trong danh sách đen</label></p>
+      <button type="submit">Tạo đơn</button>
+    </div>
+  </form>
+</section>
+</body>
+</html>

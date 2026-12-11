@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::section})}">
+<head><title>Lịch thuê</title></head>
+<body>
+<section>
+  <h1>Lịch thuê</h1>
+  <form class="card row" method="get" th:action="@{/lich}">
+    <div><label>Từ ngày</label><input type="date" name="tu" th:value="${@fmt.iso(tu)}"></div>
+    <div><label>Số ngày</label><select name="soNgay"><option th:each="n : ${ {14,21,31,45,62} }" th:value="${n}" th:text="${n}" th:selected="${n == soNgay}"></option></select></div>
+    <div style="flex:2 1 200px"><label>Mẫu</label><select name="sp"><option value="">Tất cả</option>
+      <option th:each="m : ${mauList}" th:value="${m.getMa()}" th:text="${m.get('Ten san pham')}" th:selected="${m.getMa() == sp}"></option></select></div>
+    <div><label>Size</label><input name="size" th:value="${size}"></div>
+    <div><label>Màu</label><input name="mau" th:value="${mau}"></div>
+    <div class="auto"><button>Xem</button></div>
+  </form>
+  <div class="spread" style="margin-bottom:.5rem">
+    <a class="btn light sm" th:href="@{/lich(tu=${@fmt.iso(truoc)}, soNgay=${soNgay}, sp=${sp}, size=${size}, mau=${mau})}">← Trước</a>
+    <span class="legend small"><span><i style="background:var(--plan-bg)"></i>Đặt chỗ</span><span><i style="background:var(--info-bg)"></i>Đang thuê</span>
+      <span><i style="background:var(--bad-bg)"></i>Quá hạn</span><span><i style="background:#e5e7eb"></i>Đã trả</span></span>
+    <a class="btn light sm" th:href="@{/lich(tu=${@fmt.iso(sau)}, soNgay=${soNgay}, sp=${sp}, size=${size}, mau=${mau})}">Sau →</a>
+  </div>
+  <div class="card table-wrap" style="padding:0">
+    <table class="cal">
+      <thead><tr><th class="item">Bản</th>
+        <th th:each="d : ${ngay}" th:classappend="${(d == @fmt.homNay() ? 'today ' : '') + (d.getDayOfWeek().getValue() >= 6 ? 'we' : '')}">
+          <span th:text="${@fmt.thu(d)}"></span><br><span th:text="${d.getDayOfMonth() + '/' + d.getMonthValue()}"></span></th></tr></thead>
+      <tbody>
+      <tr th:each="b : ${bans}" th:with="m=${lich.get(b.ma())}">
+        <td class="item"><a th:href="@{/kho/ban/{x}(x=${b.ma()})}" th:text="${b.ma()}"></a>
+          <span class="small" th:text="${b.moTaNgan()}"></span>
+          <span class="tag" th:if="${b.ban().get('Trang thai') != 'San sang'}" th:classappend="${@fmt.css(b.ban().get('Trang thai'))}" th:text="${@fmt.nhan(b.ban().get('Trang thai'))}"></span></td>
+        <td th:each="d : ${ngay}" th:with="o=${m == null ? null : m.get(d)}"
+            th:classappend="${(d == @fmt.homNay() ? 'today ' : '') + (o == null ? '' : 'busy ' + (o.quaHan() ? 'late' : (o.trangThai() == 'Dat cho' ? 'plan' : (o.trangThai() == 'Da nhan' ? '' : 'done'))))}">
+          <a th:if="${o != null and o.batDau()}" th:href="@{/don/{x}(x=${o.maDon()})}" th:text="${o.maDon().substring(3)}" th:title="${o.maDon()}"></a>
+          <a th:if="${o != null and !o.batDau()}" th:href="@{/don/{x}(x=${o.maDon()})}" th:title="${o.maDon()}">&nbsp;</a>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</body>
+</html>

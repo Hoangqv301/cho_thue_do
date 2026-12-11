@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::section})}">
+<head><title>Mẫu</title></head>
+<body>
+<section>
+  <h1 th:text="${sp == null ? 'Thêm mẫu' : sp.get('Ten san pham')}">Mẫu</h1>
+  <div class="grid-2">
+    <form class="card" method="post" th:action="@{/kho/mau}">
+      <h2>Thông tin mẫu</h2>
+      <input type="hidden" name="ma" th:value="${sp == null ? '' : sp.getMa()}">
+      <p><label>Tên sản phẩm *</label><input name="ten" required th:value="${sp == null ? '' : sp.get('Ten san pham')}"></p>
+      <div class="row">
+        <div><label>Danh mục</label><input name="danhMuc" th:value="${sp == null ? '' : sp.get('Danh muc')}" placeholder="Váy, Áo dài, Vest…"></div>
+        <div><label>Giá thuê / ngày</label><input class="money" name="giaThue" required th:value="${sp == null ? '' : sp.num('Gia thue ngay')}"></div>
+        <div><label>Giá trị thay thế</label><input class="money" name="giaTriThayThe" th:value="${sp == null ? '' : sp.num('Gia tri thay the')}"></div>
+      </div>
+      <p><label>Mô tả</label><textarea name="moTa" th:text="${sp == null ? '' : sp.get('Mo ta')}"></textarea></p>
+      <details>
+        <summary>Phí trễ riêng cho mẫu này (để trống = dùng mặc định trong Cấu hình)</summary>
+        <div class="row">
+          <div><label>Cách tính</label><select name="cheDoPhiTre">
+            <option value="">Mặc định</option>
+            <option value="PHAN_TRAM" th:selected="${sp != null and sp.get('Che do phi tre') == 'PHAN_TRAM'}">% giá thuê mỗi ngày</option>
+            <option value="NGAY" th:selected="${sp != null and sp.get('Che do phi tre') == 'NGAY'}">Số tiền mỗi ngày</option></select></div>
+          <div><label>Giá trị (% hoặc đ/ngày)</label><input name="giaTriPhiTre" th:value="${sp == null ? '' : sp.get('Gia tri phi tre')}"></div>
+          <div><label>Trần (số tiền, THAY_THE, KHONG)</label><input name="tranPhiTre" th:value="${sp == null ? '' : sp.get('Tran phi tre')}"></div>
+        </div>
+      </details>
+      <p th:if="${sp != null}"><label class="check"><input type="checkbox" name="ngungDung" th:checked="${sp.get('Dang dung') == 'Khong'}"> Ngừng dùng mẫu (ẩn khi tạo đơn)</label></p>
+      <button>Lưu mẫu</button>
+    </form>
+
+    <div class="card" th:if="${sp != null}">
+      <h2>Ảnh</h2>
+      <div class="gallery">
+        <figure th:each="a : ${anhs}">
+          <a th:href="@{/anh/{m}/lon(m=${a.ma()})}" target="_blank"><img class="thumb lg" loading="lazy" alt="" th:src="@{/anh/{m}/nho(m=${a.ma()})}"></a>
+          <figcaption><span th:text="${a.mau() == '' ? 'Ảnh chung' : a.mau()}"></span> · <span th:text="${a.kb() + 'KB'}"></span>
+            <form class="inline" method="post" th:action="@{/anh/{m}/xoa(m=${a.ma()})}" data-confirm="Xóa ảnh này?">
+              <input type="hidden" name="maSp" th:value="${sp.getMa()}"><button class="sm light">Xóa</button></form></figcaption>
+        </figure>
+      </div>
+      <div id="anh-upload" th:attr="data-masp=${sp.getMa()}" style="margin-top:1rem">
+        <p><label>Màu (để trống = ảnh chung của mẫu)</label><input name="mauAnh" placeholder="vd: Đỏ"></p>
+        <div class="drop">
+          Kéo thả ảnh vào đây, hoặc dán ảnh (Ctrl+V)
+          <div class="actions" style="justify-content:center;margin-top:.6rem">
+            <label class="btn light sm" style="color:var(--pri)">Chọn từ máy<input type="file" accept="image/*" hidden></label>
+            <label class="btn light sm" style="color:var(--pri)">Chụp ảnh<input type="file" accept="image/*" capture="environment" hidden></label>
+          </div>
+        </div>
+        <div class="row" style="margin-top:.6rem">
+          <div><input name="linkAnh" placeholder="hoặc dán link ảnh https://…"></div>
+          <div class="auto"><button type="button" class="light from-link">Tải từ link</button></div>
+        </div>
+        <p class="status small muted"></p>
+        <div class="preview"></div>
+        <p class="small muted">Ảnh được thu nhỏ ở trình duyệt (ảnh nhỏ ~240px, ảnh lớn ~900px) rồi lưu vào Google Sheet ảnh. Lưu ý bản quyền khi dùng ảnh từ mạng.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card table-wrap" th:if="${sp != null}">
+    <h2>Các bản vật lý</h2>
+    <p class="empty" th:if="${bans.isEmpty()}">Chưa có bản nào. Thêm ở dưới.</p>
+    <table th:if="${!bans.isEmpty()}">
+      <thead><tr><th>Mã</th><th>Size</th><th>Màu</th><th>Trạng thái</th><th class="num">Giá nhập</th><th class="hide-sm">Ngày nhập</th></tr></thead>
+      <tbody>
+      <tr th:each="b : ${bans}">
+        <td><a th:href="@{/kho/ban/{m}(m=${b.getMa()})}" th:text="${b.getMa()}"></a></td>
+        <td th:text="${b.get('Size')}"></td><td th:text="${b.get('Mau')}"></td>
+        <td><span class="tag" th:classappend="${@fmt.css(b.get('Trang thai'))}" th:text="${@fmt.nhan(b.get('Trang thai'))}"></span></td>
+        <td class="num" th:text="${@fmt.vnd(b.num('Gia nhap'))}"></td>
+        <td class="hide-sm" th:text="${@fmt.ngay(b.get('Ngay nhap'))}"></td>
+      </tr>
+      </tbody>
+    </table>
+    <h3>Thêm bản</h3>
+    <form method="post" th:action="@{/kho/mau/{m}/ban(m=${sp.getMa()})}">
+      <div class="row">
+        <div><label>Các size (phẩy ngăn cách)</label><input name="sizes" placeholder="S, M, L"></div>
+        <div><label>Các màu (phẩy ngăn cách) *</label><input name="maus" required placeholder="Đỏ, Đen"></div>
+        <div><label>Số lượng mỗi size × màu</label><input type="number" name="soLuong" value="1" min="1" max="50"></div>
+      </div>
+      <div class="row">
+        <div><label>Ngày nhập</label><input type="date" name="ngayNhap" th:value="${@fmt.iso(@fmt.homNay())}"></div>
+        <div><label>Giá nhập mỗi bản</label><input class="money" name="giaNhap"></div>
+        <div><label>Nhà cung cấp</label><input name="ncc"></div>
+        <div><label>Ghi chú</label><input name="ghiChu"></div>
+        <div class="auto"><button>Thêm</button></div>
+      </div>
+    </form>
+  </div>
+</section>
+</body>
+</html>

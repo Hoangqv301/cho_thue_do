@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::section})}">
+<head><title>Báo cáo</title></head>
+<body>
+<section>
+  <h1>Báo cáo</h1>
+  <form class="card row" method="get" th:action="@{/bao-cao}">
+    <div><label>Theo</label><select name="ky">
+      <option value="NGAY" th:selected="${ky.name() == 'NGAY'}">Ngày</option>
+      <option value="TUAN" th:selected="${ky.name() == 'TUAN'}">Tuần (T2–CN)</option>
+      <option value="THANG" th:selected="${ky.name() == 'THANG'}">Tháng</option>
+      <option value="NAM" th:selected="${ky.name() == 'NAM'}">Năm</option></select></div>
+    <div><label>Từ</label><input type="date" name="tu" th:value="${@fmt.iso(tu)}"></div>
+    <div><label>Đến</label><input type="date" name="den" th:value="${@fmt.iso(den)}"></div>
+    <div class="auto"><button>Xem</button></div>
+    <div class="auto"><a class="btn light" th:href="@{/xuat/bao-cao-{k}.csv(k=${ky.name().toLowerCase()}, tu=${@fmt.iso(tu)}, den=${@fmt.iso(den)})}">Xuất CSV</a></div>
+  </form>
+
+  <div class="stats">
+    <div class="stat"><div class="label">Doanh thu (theo ngày thu)</div><div class="value" th:text="${@fmt.vnd(tong.doanhThu())}"></div></div>
+    <div class="stat"><div class="label">Lợi nhuận hoạt động</div><div class="value" th:text="${@fmt.vnd(tong.loiNhuanHoatDong())}"></div></div>
+    <div class="stat"><div class="label">Chi nhập hàng</div><div class="value" th:text="${@fmt.vnd(tong.chiNhapHang())}"></div></div>
+    <div class="stat" th:classappend="${tong.dongTien() < 0} ? 'bad' : 'ok'"><div class="label">Dòng tiền</div><div class="value" th:text="${@fmt.vnd(tong.dongTien())}"></div></div>
+    <div class="stat"><div class="label">Cọc đảm bảo giữ hộ (không phải doanh thu)</div><div class="value" th:text="${@fmt.vnd(cocDangGiu)}"></div></div>
+  </div>
+
+  <div class="card table-wrap">
+    <h2>Doanh thu, lợi nhuận và dòng tiền</h2>
+    <p class="small muted">Lợi nhuận hoạt động = doanh thu + thu khác − chi giặt/sửa − chi khác. Dòng tiền = lợi nhuận hoạt động − chi nhập hàng (tách riêng vì nhập hàng một lần lớn làm méo lợi nhuận tháng).</p>
+    <table>
+      <thead><tr><th>Kỳ</th><th class="num">Doanh thu</th><th class="num hide-sm">Tiền mặt</th><th class="num hide-sm">Chuyển khoản</th><th class="num">Thu khác</th>
+        <th class="num">Chi giặt/sửa</th><th class="num">Chi khác</th><th class="num">LN hoạt động</th><th class="num">Nhập hàng</th><th class="num">Dòng tiền</th><th class="num hide-sm">Đơn mới</th></tr></thead>
+      <tbody>
+      <tr th:each="d : ${ds}">
+        <td th:text="${d.ky()}"></td><td class="num" th:text="${@fmt.so(d.doanhThu())}"></td>
+        <td class="num hide-sm" th:text="${@fmt.so(d.tienMat())}"></td><td class="num hide-sm" th:text="${@fmt.so(d.chuyenKhoan())}"></td>
+        <td class="num" th:text="${@fmt.so(d.thuKhac())}"></td><td class="num" th:text="${@fmt.so(d.chiGiatSua())}"></td>
+        <td class="num" th:text="${@fmt.so(d.chiKhac())}"></td><td class="num" th:text="${@fmt.so(d.loiNhuanHoatDong())}"></td>
+        <td class="num" th:text="${@fmt.so(d.chiNhapHang())}"></td><td class="num" th:text="${@fmt.so(d.dongTien())}"></td>
+        <td class="num hide-sm" th:text="${d.soDonMoi()}"></td></tr>
+      <tr class="total">
+        <td>Tổng</td><td class="num" th:text="${@fmt.so(tong.doanhThu())}"></td>
+        <td class="num hide-sm" th:text="${@fmt.so(tong.tienMat())}"></td><td class="num hide-sm" th:text="${@fmt.so(tong.chuyenKhoan())}"></td>
+        <td class="num" th:text="${@fmt.so(tong.thuKhac())}"></td><td class="num" th:text="${@fmt.so(tong.chiGiatSua())}"></td>
+        <td class="num" th:text="${@fmt.so(tong.chiKhac())}"></td><td class="num" th:text="${@fmt.so(tong.loiNhuanHoatDong())}"></td>
+        <td class="num" th:text="${@fmt.so(tong.chiNhapHang())}"></td><td class="num" th:text="${@fmt.so(tong.dongTien())}"></td>
+        <td class="num hide-sm" th:text="${tong.soDonMoi()}"></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card table-wrap">
+    <div class="spread"><h2>Hoàn vốn và tỷ lệ sử dụng từng bản</h2><a class="btn light sm" th:href="@{/xuat/hoan-von.csv}">Xuất CSV</a></div>
+    <table>
+      <thead><tr><th>Bản</th><th>Đồ</th><th class="num">Lần thuê</th><th class="num">Ngày thuê</th><th class="num">Sử dụng</th><th class="num">Doanh thu</th>
+        <th class="num hide-sm">Giặt/sửa</th><th class="num hide-sm">Giá nhập</th><th class="num">Còn lại</th><th>Hoàn vốn</th></tr></thead>
+      <tbody><tr th:each="h : ${hv}">
+        <td><a th:href="@{/kho/ban/{m}(m=${h.ban().ma()})}" th:text="${h.ban().ma()}"></a></td>
+        <td class="small" th:text="${h.ban().moTaNgan()}"></td>
+        <td class="num" th:text="${h.soLanThue()}"></td><td class="num" th:text="${h.soNgayThue()}"></td>
+        <td class="num" th:text="${@fmt.phanTram(h.tyLeSuDung())}"></td><td class="num" th:text="${@fmt.so(h.doanhThu())}"></td>
+        <td class="num hide-sm" th:text="${@fmt.so(h.chiGiatSua())}"></td><td class="num hide-sm" th:text="${@fmt.so(h.giaNhap())}"></td>
+        <td class="num" th:style="${h.conLai() < 0 ? 'color:var(--bad)' : 'color:var(--ok)'}" th:text="${@fmt.so(h.conLai())}"></td>
+        <td class="small"><span th:if="${h.daHoanVon()}" class="tag ok" th:text="${h.soNgayHoanVon() == null ? 'Có' : h.soNgayHoanVon() + ' ngày'}"></span>
+          <span th:unless="${h.daHoanVon()}" class="tag warn">Chưa</span></td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card table-wrap" th:each="nhom : ${ {{'Theo mẫu', theoMau}, {'Theo size', theoSize}, {'Theo màu', theoMauSac}} }">
+      <h2 th:text="${nhom[0]}"></h2>
+      <table>
+        <thead><tr><th></th><th class="num">Bản</th><th class="num">Lần thuê</th><th class="num">Sử dụng</th><th class="num">Doanh thu</th><th class="num">Hoàn vốn</th></tr></thead>
+        <tbody><tr th:each="g : ${nhom[1]}">
+          <td th:text="${g.nhom()}"></td><td class="num" th:text="${g.soBan()}"></td><td class="num" th:text="${g.soLanThue()}"></td>
+          <td class="num" th:text="${@fmt.phanTram(g.tyLeSuDung())}"></td><td class="num" th:text="${@fmt.so(g.doanhThu())}"></td>
+          <td class="num" th:text="${g.soBanDaHoanVon() + '/' + g.soBan()}"></td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card table-wrap">
+      <h2>Theo khách</h2>
+      <table>
+        <thead><tr><th>Khách</th><th class="num">Đơn</th><th class="num">Trễ hạn</th><th class="num">Doanh thu</th><th class="num">Công nợ</th></tr></thead>
+        <tbody><tr th:each="k : ${theoKhach}">
+          <td><a th:href="@{/khach/{m}(m=${k.khach().getMa()})}" th:text="${k.khach().get('Ho ten')}"></a></td>
+          <td class="num" th:text="${k.soDon()}"></td><td class="num" th:text="${k.soLanTre()}"></td>
+          <td class="num" th:text="${@fmt.so(k.doanhThu())}"></td>
+          <td class="num" th:style="${k.congNo() > 0 ? 'color:var(--bad)' : ''}" th:text="${@fmt.so(k.congNo())}"></td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card table-wrap">
+      <h2>Theo tháng nhận đồ (mùa cao điểm)</h2>
+      <table>
+        <thead><tr><th>Tháng</th><th class="num">Số đơn</th><th class="num">Tiền thuê</th></tr></thead>
+        <tbody><tr th:each="e : ${theoThang}" th:if="${e.value[0] > 0}">
+          <td th:text="${e.key}"></td><td class="num" th:text="${e.value[0]}"></td><td class="num" th:text="${@fmt.so(e.value[1])}"></td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Đồ mất / hỏng nặng</h2>
+      <table>
+        <tr><th>Số bản mất</th><td class="num" th:text="${matHong.soBanMat()}"></td></tr>
+        <tr><th>Số bản hỏng nặng</th><td class="num" th:text="${matHong.soBanHongNang()}"></td></tr>
+        <tr><th>Giá trị thay thế bị mất/hỏng</th><td class="num" th:text="${@fmt.vnd(matHong.giaTriThietHai())}"></td></tr>
+        <tr><th>Giá nhập bị mất/hỏng</th><td class="num" th:text="${@fmt.vnd(matHong.giaNhapThietHai())}"></td></tr>
+        <tr><th>Tổng phí hỏng/mất đã tính cho khách</th><td class="num" th:text="${@fmt.vnd(matHong.daTinhBoiThuong())}"></td></tr>
+      </table>
+      <p class="small muted">So sánh hai dòng cuối để biết cọc và phí đã đủ bù thiệt hại chưa.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Xuất dữ liệu (CSV, mở bằng Excel)</h2>
+    <div class="actions">
+      <a class="btn light sm" th:each="t : ${ {'DonThue','ChiTietDonThue','ThanhToan','KhachHang','SanPham','BanSanPham','LichSuGiatSua','ThuChi'} }"
+         th:href="@{/xuat/{t}.csv(t=${t})}" th:text="${t}"></a>
+    </div>
+  </div>
+</section>
+</body>
+</html>

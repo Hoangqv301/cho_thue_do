@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::section})}">
+<head><title>Việc cần làm hôm nay</title></head>
+<body>
+<section>
+  <div class="spread">
+    <h1>Việc cần làm hôm nay <span class="muted small" th:text="${@fmt.ngay(v.ngay())}"></span></h1>
+    <a class="btn" th:href="@{/don/moi}">+ Tạo đơn thuê</a>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="label">Giao đồ hôm nay</div><div class="value" th:text="${v.nhanHomNay().size()}">0</div></div>
+    <div class="stat"><div class="label">Trả hôm nay</div><div class="value" th:text="${v.traHomNay().size()}">0</div></div>
+    <div class="stat" th:classappend="${v.quaHan().size() > 0} ? 'bad'"><div class="label">Quá hạn</div><div class="value" th:text="${v.quaHan().size()}">0</div></div>
+    <div class="stat" th:classappend="${v.choXuLy().size() > 0} ? 'warn'"><div class="label">Đồ chờ xử lý</div><div class="value" th:text="${v.choXuLy().size()}">0</div></div>
+    <div class="stat" th:classappend="${v.tongCongNo() > 0} ? 'bad'"><div class="label">Công nợ</div><div class="value" th:text="${@fmt.vnd(v.tongCongNo())}">0</div></div>
+    <div class="stat"><div class="label">Cọc đảm bảo đang giữ hộ</div><div class="value" th:text="${@fmt.vnd(v.cocDangGiu())}">0</div></div>
+  </div>
+
+  <div class="card" th:if="${!v.chuaSanSang().isEmpty()}" style="border-color:#f59e0b">
+    <h2>⚠ Sắp giao nhưng đồ chưa sẵn sàng</h2>
+    <ul class="list">
+      <li th:each="c : ${v.chuaSanSang()}" class="spread">
+        <span>
+          <a th:if="${c.ban() != null}" th:href="@{/kho/ban/{m}(m=${c.ban().ma()})}" th:text="${c.ban().ma() + ' ' + c.ban().moTaNgan()}"></a>
+          <span th:if="${c.ban() != null}" class="tag" th:classappend="${@fmt.css(c.ban().ban().get('Trang thai'))}" th:text="${@fmt.nhan(c.ban().ban().get('Trang thai'))}"></span>
+          – đơn <a th:href="@{/don/{m}(m=${c.don().ma()})}" th:text="${c.don().ma()}"></a>
+          giao <b th:text="${@fmt.ngay(c.don().don().get('Ngay nhan'))}"></b>
+        </span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Giao đồ hôm nay</h2>
+      <p class="empty" th:if="${v.nhanHomNay().isEmpty() and v.nhanQuaNgay().isEmpty()}">Không có</p>
+      <ul class="list">
+        <li th:each="d : ${v.nhanQuaNgay()}">
+          <span class="tag bad">Quá ngày giao</span>
+          <a th:href="@{/don/{m}(m=${d.ma()})}" th:text="${d.ma()}"></a> · <span th:text="${d.tenKhach()}"></span>
+          <div class="small muted" th:text="${d.tomTatDo()}"></div>
+        </li>
+        <li th:each="d : ${v.nhanHomNay()}" class="spread">
+          <span><a th:href="@{/don/{m}(m=${d.ma()})}" th:text="${d.ma()}"></a> · <span th:text="${d.tenKhach()}"></span>
+            <span class="small muted" th:text="${d.tomTatDo()}" style="display:block"></span></span>
+          <a class="btn sm" th:href="@{/don/{m}/nhan(m=${d.ma()})}">Giao đồ</a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Trả hôm nay</h2>
+      <p class="empty" th:if="${v.traHomNay().isEmpty()}">Không có</p>
+      <ul class="list">
+        <li th:each="d : ${v.traHomNay()}" class="spread">
+          <span><a th:href="@{/don/{m}(m=${d.ma()})}" th:text="${d.ma()}"></a> · <span th:text="${d.tenKhach()}"></span>
+            <span class="small muted" th:text="${d.tomTatDo()}" style="display:block"></span></span>
+          <a class="btn sm" th:href="@{/don/{m}/tra(m=${d.ma()})}">Trả đồ</a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Quá hạn chưa trả</h2>
+      <p class="empty" th:if="${v.quaHan().isEmpty()}">Không có</p>
+      <ul class="list">
+        <li th:each="d : ${v.quaHan()}" class="spread">
+          <span><a th:href="@{/don/{m}(m=${d.ma()})}" th:text="${d.ma()}"></a> · <span th:text="${d.tenKhach()}"></span>
+            <span class="tag bad" th:text="${'trễ ' + d.tong().soNgayTre() + ' ngày'}"></span>
+            <span class="small muted" th:text="${d.tomTatDo()}" style="display:block"></span></span>
+          <span class="actions">
+            <a class="btn sm light" th:href="@{|/don/${d.ma()}#nhac|}">Nhắc</a>
+            <a class="btn sm" th:href="@{/don/{m}/tra(m=${d.ma()})}">Trả đồ</a>
+          </span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Đồ chờ xử lý sau khi trả</h2>
+      <p class="empty" th:if="${v.choXuLy().isEmpty()}">Không có</p>
+      <ul class="list">
+        <li th:each="b : ${v.choXuLy()}">
+          <a th:href="@{/kho/ban/{m}(m=${b.ma()})}" th:text="${b.ma()}"></a> <span th:text="${b.moTaNgan()}"></span>
+          <div class="actions" style="margin-top:.3rem">
+            <form class="inline" th:action="@{/kho/ban/{m}/trang-thai(m=${b.ma()})}" method="post">
+              <input type="hidden" name="quayVe" value="trang-chu"><input type="hidden" name="trangThai" value="Da kiem tra">
+              <button class="sm light">Đã kiểm tra</button></form>
+            <a class="btn sm light" th:href="@{|/kho/ban/${b.ma()}#trang-thai|}">Giặt / ủi / sửa…</a>
+            <form class="inline" th:action="@{/kho/ban/{m}/trang-thai(m=${b.ma()})}" method="post">
+              <input type="hidden" name="quayVe" value="trang-chu"><input type="hidden" name="trangThai" value="San sang">
+              <button class="sm">Sẵn sàng</button></form>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Đang xử lý</h2>
+      <p class="empty" th:if="${v.dangXuLy().isEmpty()}">Không có</p>
+      <ul class="list">
+        <li th:each="b : ${v.dangXuLy()}" class="spread">
+          <span><a th:href="@{/kho/ban/{m}(m=${b.ma()})}" th:text="${b.ma()}"></a> <span th:text="${b.moTaNgan()}"></span>
+            <span class="tag warn" th:text="${@fmt.nhan(b.ban().get('Trang thai'))}"></span></span>
+          <form class="inline" th:action="@{/kho/ban/{m}/trang-thai(m=${b.ma()})}" method="post">
+            <input type="hidden" name="quayVe" value="trang-chu"><input type="hidden" name="trangThai" value="San sang">
+            <button class="sm">Xong → Sẵn sàng</button></form>
+        </li>
+      </ul>
+      <div th:if="${!v.giatSuaQuaHan().isEmpty()}">
+        <h3 style="color:var(--bad)">Quá ngày dự kiến</h3>
+        <ul class="list">
+          <li th:each="g : ${v.giatSuaQuaHan()}">
+            <a th:href="@{/kho/ban/{m}(m=${g.gs().get('Ma ban san pham')})}" th:text="${g.gs().get('Ma ban san pham')}"></a>
+            <span th:if="${g.ban() != null}" th:text="${g.ban().moTaNgan()}"></span> –
+            <span th:text="${@fmt.nhan(g.gs().get('Viec'))}"></span> dự kiến
+            <b th:text="${@fmt.ngay(g.gs().get('Ngay du kien xong'))}"></b>
+            <span class="muted" th:text="${g.gs().get('Noi thuc hien')}"></span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Công nợ & cọc chưa hoàn</h2>
+      <p class="empty" th:if="${v.congNo().isEmpty() and v.cocChuaHoan().isEmpty()}">Không có</p>
+      <ul class="list">
+        <li th:each="d : ${v.congNo()}" class="spread">
+          <span><a th:href="@{/don/{m}(m=${d.ma()})}" th:text="${d.ma()}"></a> · <span th:text="${d.tenKhach()}"></span></span>
+          <span class="tag bad" th:text="${'nợ ' + @fmt.vnd(d.tong().congNo())}"></span>
+        </li>
+        <li th:each="d : ${v.cocChuaHoan()}" class="spread">
+          <span><a th:href="@{/don/{m}(m=${d.ma()})}" th:text="${d.ma()}"></a> · <span th:text="${d.tenKhach()}"></span></span>
+          <span class="tag warn" th:text="${'cọc chưa hoàn ' + @fmt.vnd(d.tong().cocDangGiu())}"></span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+</body>
+</html>

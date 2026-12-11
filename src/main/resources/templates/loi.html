@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::section})}">
+<head><title>Lỗi</title></head>
+<body>
+<section>
+  <div class="card">
+    <h1>Có lỗi</h1>
+    <p th:text="${thongBao}">...</p>
+    <p><a th:href="@{/}">← Về trang chính</a></p>
+  </div>
+</section>
+</body>
+</html>

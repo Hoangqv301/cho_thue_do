@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <link rel="icon" th:href="@{/icon.svg}" type="image/svg+xml">
+</head>
+<body>
+<div class="login card">
+  <h1>Đăng nhập</h1>
+  <div class="flash bad" th:if="${param.error}">Sai tên đăng nhập hoặc mật khẩu</div>
+  <div class="flash ok" th:if="${param.thoat}">Đã đăng xuất</div>
+  <form th:action="@{/dang-nhap}" method="post">
+    <p><label>Tên đăng nhập</label><input name="username" autocomplete="username" required autofocus></p>
+    <p><label>Mật khẩu</label><input type="password" name="password" autocomplete="current-password" required></p>
+    <p><label class="check"><input type="checkbox" name="remember-me" checked> Ghi nhớ 30 ngày</label></p>
+    <button type="submit" style="width:100%">Đăng nhập</button>
+  </form>
+</div>
+</body>
+</html>

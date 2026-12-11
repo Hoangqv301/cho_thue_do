@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::section})}">
+<head><title>Khách hàng</title></head>
+<body>
+<section>
+  <div class="spread"><h1>Khách hàng</h1><a class="btn" th:href="@{/khach/moi}">+ Thêm khách</a></div>
+  <form class="card row" method="get" th:action="@{/khach}">
+    <div><label>Tìm theo tên, SĐT, mã</label><input name="q" th:value="${q}"></div>
+    <div class="auto"><button>Tìm</button></div>
+  </form>
+  <div class="card table-wrap">
+    <p class="empty" th:if="${ds.isEmpty()}">Không có khách nào.</p>
+    <table th:if="${!ds.isEmpty()}">
+      <thead><tr><th>Mã</th><th>Họ tên</th><th>SĐT</th><th class="hide-sm">Email</th><th></th></tr></thead>
+      <tbody><tr th:each="k : ${ds}">
+        <td><a th:href="@{/khach/{m}(m=${k.getMa()})}" th:text="${k.getMa()}"></a></td>
+        <td th:text="${k.get('Ho ten')}"></td><td th:text="${k.get('So dien thoai')}"></td>
+        <td class="hide-sm" th:text="${k.get('Email')}"></td>
+        <td><span class="tag bad" th:if="${k.get('Danh sach den') != ''}">DS đen</span>
+          <a class="btn sm light" th:href="@{/don/moi(khach=${k.getMa()})}">Tạo đơn</a></td></tr></tbody>
+    </table>
+  </div>
+</section>
+</body>
+</html>
